@@ -1,0 +1,70 @@
+{
+  "conveyor_monitoring": {
+    "telemetry": {
+      "timestamp": 1765977600000,
+      "systemOnline": true,
+      "motorRunning": true,
+      "rssiDbm": -58,
+      "hallDetections": 42,
+      "jointIntervalMs": 2505,
+      "expectedIntervalMs": 2500,
+      "missingDetections": 0,
+      "jointStatus": "Normal",
+      "ax": 0.02,
+      "ay": -0.01,
+      "az": 0.99,
+      "gx": 0.5,
+      "gy": -0.3,
+      "gz": 0.1,
+      "accelMag": 1.01,
+      "vibrationRms": 0.18,
+      "vibrationStd": 0.06,
+      "vibrationPeak": 0.31,
+      "currentA": 1.42,
+      "temperatureC": 41.8,
+      "fanOn": false,
+      "overheatCount": 0,
+      "buzzerActive": false,
+      "aiVibrationClass": "Normal",
+      "aiVibConfidence": 94.0,
+      "aiModelMode": "threshold_fallback"
+    },
+    "latest_status": {
+      "systemOnline": true,
+      "motorRunning": true,
+      "jointStatus": "Normal",
+      "temperatureC": 41.8,
+      "currentA": 1.42,
+      "fanOn": false,
+      "aiVibrationClass": "Normal",
+      "updatedAt": 1765977600000
+    },
+    "overheat_state": {
+      "count": 0,
+      "was_overheating": false,
+      "fan_on": false
+    },
+    "alerts": {
+      "alt_1765977600000_sample": {
+        "id": "alt_1765977600000_sample",
+        "key": "sample",
+        "severity": "info",
+        "sensor": "System",
+        "message": "ConveyorGuard AI Firebase schema initialized.",
+        "timestamp": 1765977600000,
+        "acknowledged": false,
+        "smsSent": false
+      }
+    },
+    "camera_latest": {
+      "cameraDamageClass": "Healthy",
+      "confidence": 88.0,
+      "imageUrl": "http://127.0.0.1:8000/images/sample.jpg",
+      "capturedAt": 1765977600000,
+      "mode": "demonstration_mode",
+      "note": "Image reference only; binary image stored in backend image storage."
+    },
+    "camera_history": {},
+    "maintenance_history": {}
+  }
+}

@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Intelligent Conveyor Belt Monitoring | IoT &amp; AI</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <nav class="navbar">
+    <div class="nav-brand">
+      <div class="brand-icon">CB</div>
+      <div class="brand-text">
+        <h1>ConveyorGuard AI</h1>
+        <span>IoT &amp; AI Belt Joint Monitoring</span>
+      </div>
+    </div>
+    <div class="nav-links">
+      <a href="index.html" class="nav-link active">Overview</a>
+      <a href="dashboard.html" class="nav-link">Live Dashboard</a>
+    </div>
+    <div class="nav-status-group">
+      <span class="badge badge-info">Hackathon Prototype</span>
+      <a href="dashboard.html" class="btn btn-primary btn-sm">Open Dashboard &rarr;</a>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <span class="badge badge-normal">
+        <span class="pulse-dot"></span>
+        ESP32 &bull; ESP32-CAM &bull; Random Forest &bull; FastAPI &bull; Firebase
+      </span>
+      <h1>Intelligent Monitoring and Prediction of Conveyor Belt Joint Rupture and Damages Using IoT and AI</h1>
+      <p>
+        A real-time predictive maintenance platform combining magnetic joint interval sensing (LM393 3144),
+        6-axis vibration analytics (MPU6050), motor electrical &amp; thermal protection (ACS712 + DHT11),
+        ESP32-CAM visual inspection, and Random Forest anomaly classification.
+      </p>
+      <div class="hero-actions">
+        <a href="dashboard.html" class="btn btn-primary">Launch Live Monitoring Dashboard</a>
+        <a href="#architecture" class="btn">Explore System Architecture</a>
+      </div>
+    </section>
+
+    <section id="architecture" class="section-header">
+      <h2>Core Monitoring Subsystems</h2>
+      <span class="section-subtitle">End-to-end hardware, AI, and cloud integration</span>
+    </section>
+
+    <section class="grid-3">
+      <article class="card">
+        <div class="feature-icon">H</div>
+        <h3 style="margin-bottom: 0.45rem;">Joint Rupture &amp; Interval Sensing</h3>
+        <p class="kpi-meta">
+          Uses an <strong>LM393 3144 Hall Effect Sensor Module</strong> and a belt-mounted magnetic marker
+          to measure joint pass intervals. Clearly distinguishes <em>Missing Marker Detection</em> from
+          <em>Abnormal Detection Interval</em> and confirmed belt rupture.
+        </p>
+      </article>
+
+      <article class="card">
+        <div class="feature-icon">V</div>
+        <h3 style="margin-bottom: 0.45rem;">Vibration &amp; Random Forest AI</h3>
+        <p class="kpi-meta">
+          Continuously samples 3-axis accelerometer and gyroscope data from the <strong>MPU6050</strong> over I2C,
+          computing RMS, standard deviation, magnitude, and peak vibration for Random Forest classification
+          (Normal, Mild Anomaly, High Anomaly).
+        </p>
+      </article>
+
+      <article class="card">
+        <div class="feature-icon">M</div>
+        <h3 style="margin-bottom: 0.45rem;">Motor Health &amp; Thermal Control</h3>
+        <p class="kpi-meta">
+          Monitors motor current via <strong>ACS712</strong> and motor/enclosure temperature via <strong>DHT11</strong>,
+          automatically driving a 5V relay-controlled cooling fan with configurable hysteresis
+          (demo: ON &ge; 80&deg;C, OFF &le; 30&deg;C) and alert deduplication.
+        </p>
+      </article>
+
+      <article class="card">
+        <div class="feature-icon">C</div>
+        <h3 style="margin-bottom: 0.45rem;">ESP32-CAM Visual Inspection</h3>
+        <p class="kpi-meta">
+          Captures belt and joint images at configured intervals or anomaly triggers, sending frames to
+          the FastAPI image-processing pipeline for classification into Healthy, Minor, Moderate, or Severe Damage.
+        </p>
+      </article>
+
+      <article class="card">
+        <div class="feature-icon">F</div>
+        <h3 style="margin-bottom: 0.45rem;">FastAPI &amp; Firebase Realtime DB</h3>
+        <p class="kpi-meta">
+          Python FastAPI backend handles ML inference, image processing, alert deduplication, and optional Twilio SMS,
+          syncing structured telemetry under <code>/conveyor_monitoring/</code> in a dedicated Firebase project.
+        </p>
+      </article>
+
+      <article class="card">
+        <div class="feature-icon">S</div>
+        <h3 style="margin-bottom: 0.45rem;">Offline-Resilient Local Safety</h3>
+        <p class="kpi-meta">
+          ESP32 retains local buzzer alerts, relay cooling fan control, and Serial Monitor diagnostics even when
+          Wi-Fi or internet connectivity is unavailable.
+        </p>
+      </article>
+    </section>
+
+    <section class="section-header">
+      <h2>Hardware &amp; Software Stack</h2>
+      <span class="section-subtitle">Phase 1 Frontend Preview Ready</span>
+    </section>
+
+    <section class="grid-2">
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Hardware Components</span>
+          <span class="badge badge-info">ESP32 + ESP32-CAM</span>
+        </div>
+        <ul style="padding-left: 1.2rem; color: var(--text-secondary); font-size: 0.88rem; display: grid; gap: 0.35rem;">
+          <li>ESP32 Development Board &amp; ESP32-CAM Module</li>
+          <li>LM393 3144 Hall Effect Sensor Module + Magnetic Marker</li>
+          <li>MPU6050 6-Axis Accelerometer &amp; Gyroscope (I2C)</li>
+          <li>ACS712 Current Sensor &amp; DHT11 Temperature Sensor</li>
+          <li>12V DC Motor, L298N Motor Driver, 1-Channel 5V Relay, Cooling Fan, Buzzer</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Software &amp; AI Stack</span>
+          <span class="badge badge-normal">Modular Architecture</span>
+        </div>
+        <ul style="padding-left: 1.2rem; color: var(--text-secondary); font-size: 0.88rem; display: grid; gap: 0.35rem;">
+          <li>Frontend: HTML5, CSS3, JavaScript, Chart.js, Firebase JS SDK</li>
+          <li>Backend: Python FastAPI, Uvicorn, Firebase Admin SDK, Twilio (optional)</li>
+          <li>AI/ML: NumPy, Pandas, Scikit-learn (Random Forest), OpenCV, Joblib</li>
+          <li>Firmware: Arduino / PlatformIO (ESP32 &amp; ESP32-CAM)</li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    Intelligent Monitoring and Prediction of Conveyor Belt Joint Rupture and Damages Using IoT and AI &bull;
+    <span id="footerClock">--:--:--</span>
+  </footer>
+
+  <script src="js/app.js"></script>
+</body>
+</html>

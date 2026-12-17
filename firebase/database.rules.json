@@ -1,0 +1,22 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "conveyor_monitoring": {
+      ".read": true,
+      ".write": false,
+      "alerts": {
+        "$alertId": {
+          ".write": "newData.hasChildren(['acknowledged'])",
+          ".validate": "newData.child('acknowledged').isBoolean()"
+        }
+      },
+      "maintenance_history": {
+        "$entryId": {
+          ".write": "newData.hasChildren(['condition', 'note'])",
+          ".validate": "newData.child('condition').isString() && newData.child('note').isString()"
+        }
+      }
+    }
+  }
+}

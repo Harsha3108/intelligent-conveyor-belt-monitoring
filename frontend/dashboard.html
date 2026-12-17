@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Live Monitoring Dashboard | ConveyorGuard AI</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <!-- Firebase Compat SDKs (configured in js/firebase.js; safe fallback to Demo Mode when unconfigured) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+</head>
+<body>
+  <!-- Top Navigation & System Status -->
+  <nav class="navbar">
+    <div class="nav-brand">
+      <div class="brand-icon">CB</div>
+      <div class="brand-text">
+        <h1>ConveyorGuard AI Dashboard</h1>
+        <span>Last Update: <strong id="lastUpdateText">--</strong></span>
+      </div>
+    </div>
+
+    <div class="nav-links">
+      <a href="index.html" class="nav-link">Overview</a>
+      <a href="dashboard.html" class="nav-link active">Live Dashboard</a>
+    </div>
+
+    <div class="nav-status-group">
+      <span id="systemOnlineBadge" class="badge badge-normal">
+        <span class="pulse-dot"></span> System Online
+      </span>
+      <span id="motorStatusBadge" class="badge badge-info">Motor: Running</span>
+      <span id="dataModeBadge" class="badge badge-warning">DEMO / SIMULATED DATA</span>
+    </div>
+  </nav>
+
+  <main class="container">
+    <!-- Demo / Simulation Banner (Phase 1) -->
+    <div id="demoBanner" class="demo-banner">
+      <div class="demo-banner-text">
+        <strong>Phase 1 Frontend Preview (Simulated Data):</strong>
+        Firebase &amp; FastAPI are not yet connected. Values below are simulated for UI &amp; chart testing and will be replaced by live ESP32 + Firebase/API data in Phases 2&ndash;6.
+      </div>
+      <div class="demo-controls">
+        <label for="scenarioSelect" style="font-size: 0.8rem; color: #fde68a;">Scenario:</label>
+        <select id="scenarioSelect" class="select-control">
+          <option value="normal">Normal Operation</option>
+          <option value="abnormal_interval">Abnormal Joint Interval</option>
+          <option value="missing_marker">Missing Marker Detection</option>
+          <option value="high_vibration">High Vibration Anomaly</option>
+          <option value="overheat">Motor Overheat (&ge;80&deg;C + Fan ON)</option>
+        </select>
+        <button id="toggleStreamBtn" class="btn btn-sm">Pause Demo</button>
+      </div>
+    </div>
+
+    <!-- Top KPI Summary Cards -->
+    <section class="kpi-grid">
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">System &amp; ESP32</span>
+          <span id="kpiSystemBadge" class="badge badge-normal">Online</span>
+        </div>
+        <div id="kpiSystemValue" class="kpi-value">Active</div>
+        <div id="kpiSystemMeta" class="kpi-meta">Wi-Fi RSSI: -58 dBm &bull; Buzzer: Idle</div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Motor &amp; Current</span>
+          <span id="kpiMotorBadge" class="badge badge-normal">Running</span>
+        </div>
+        <div id="kpiCurrentValue" class="kpi-value">1.42 A</div>
+        <div id="kpiMotorMeta" class="kpi-meta">ACS712 Sensor &bull; 12V DC Drive</div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Belt Joint Status</span>
+          <span id="kpiJointBadge" class="badge badge-normal">Normal</span>
+        </div>
+        <div id="kpiJointValue" class="kpi-value" style="font-size: 1.25rem;">Normal</div>
+        <div id="kpiJointMeta" class="kpi-meta">Note: Missing marker &ne; confirmed rupture</div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Motor Temperature</span>
+          <span id="kpiFanBadge" class="badge badge-muted">Fan: OFF</span>
+        </div>
+        <div id="kpiTempValue" class="kpi-value">42.5 &deg;C</div>
+        <div id="kpiTempMeta" class="kpi-meta">DHT11 &bull; Demo ON &ge;80&deg;C / OFF &le;30&deg;C</div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Vibration (AI)</span>
+          <span id="kpiVibBadge" class="badge badge-normal">Normal</span>
+        </div>
+        <div id="kpiVibValue" class="kpi-value">0.18 g</div>
+        <div id="kpiVibMeta" class="kpi-meta">MPU6050 RMS &bull; Random Forest</div>
+      </div>
+    </section>
+
+    <!-- Live Sensor Monitoring Section -->
+    <section class="section-header">
+      <h2>Live Sensor Monitoring</h2>
+      <span class="section-subtitle">LM393 3144 Hall Effect &bull; MPU6050 (I2C) &bull; ACS712 &bull; DHT11</span>
+    </section>
+
+    <section class="grid-3">
+      <!-- Hall Sensor Card -->
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">LM393 3144 Hall Effect Sensor</span>
+          <span id="hallStateBadge" class="badge badge-normal">Detecting</span>
+        </div>
+        <div class="metric-list">
+          <div class="metric-item">
+            <div class="metric-label">Total Detections</div>
+            <div id="hallCount" class="metric-val">0</div>
+          </div>
+          <div class="metric-item">
+            <div class="metric-label">Last Interval</div>
+            <div id="hallInterval" class="metric-val">-- ms</div>
+          </div>
+          <div class="metric-item">
+            <div class="metric-label">Expected Interval</div>
+            <div id="hallExpected" class="metric-val">2500 ms</div>
+          </div>
+          <div class="metric-item">
+            <div class="metric-label">Missing Detections</div>
+            <div id="hallMissing" class="metric-val">0</div>
+          </div>
+        </div>
+        <p class="kpi-meta" style="margin-top: 0.75rem;">
+          Status distinguishes <strong>Abnormal Detection Interval</strong> and <strong>Missing Marker Detection</strong> from confirmed belt rupture.
+        </p>
+      </div>
+
+      <!-- MPU6050 Vibration Card -->
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">MPU6050 Vibration &amp; Motion</span>
+          <span class="badge badge-info">I2C Only</span>
+        </div>
+        <div class="metric-list">
+          <div class="metric-item">
+            <div class="metric-label">Accel (X / Y / Z) g</div>
+            <div id="mpuAccel" class="metric-val" style="font-size: 0.9rem;">0.00 / 0.00 / 1.00</div>
+          </div>
+          <div class="metric-item">
+            <div class="metric-label">Gyro (X / Y / Z) &deg;/s</div>
+            <div id="mpuGyro" class="metric-val" style="font-size: 0.9rem;">0.0 / 0.0 / 0.0</div>
+          </div>
+          <div class="metric-item">
+            <div class="metric-label">RMS / Peak</div>
+            <div id="mpuRmsPeak" class="metric-val">0.18 / 0.32 g</div>
+          </div>
+          <div class="metric-item">
+            <div class="metric-label">Std Dev / Mag</div>
+            <div id="mpuStdMag" class="metric-val">0.05 / 1.02 g</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Electrical & Thermal Card -->
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Motor Electrical &amp; Thermal</span>
+          <span id="relayBadge" class="badge badge-muted">Relay: OFF</span>
+        </div>
+        <div class="metric-list">
+          <div class="metric-item">
+            <div class="metric-label">ACS712 Current</div>
+            <div id="acsCurrent" class="metric-val">1.42 A</div>
+          </div>
+          <div class="metric-item">
+            <div class="metric-label">DHT11 Temp</div>
+            <div id="dsTemp" class="metric-val">42.5 &deg;C</div>
+          </div>
+          <div class="metric-item">
+            <div class="metric-label">Cooling Fan</div>
+            <div id="fanStatusText" class="metric-val">OFF</div>
+          </div>
+          <div class="metric-item">
+            <div class="metric-label">Local Buzzer</div>
+            <div id="buzzerStatusText" class="metric-val">SILENT</div>
+          </div>
+        </div>
+        <p class="kpi-meta" style="margin-top: 0.75rem;">
+          Hysteresis active: Demo thresholds ON &ge; 80&deg;C, OFF &le; 30&deg;C (configurable per motor).
+        </p>
+      </div>
+    </section>
+
+    <!-- AI & Camera Monitoring Section -->
+    <section class="section-header">
+      <h2>AI &amp; ESP32-CAM Visual Inspection</h2>
+      <span class="section-subtitle">Random Forest Vibration Model + Camera Damage Classification</span>
+    </section>
+
+    <section class="grid-2">
+      <!-- AI Predictions Card -->
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">AI Anomaly &amp; Damage Predictions</span>
+          <span class="badge badge-warning">Demo Mode</span>
+        </div>
+        <div class="metric-list" style="margin-bottom: 0.85rem;">
+          <div class="metric-item">
+            <div class="metric-label">Random Forest (Vibration)</div>
+            <div id="aiVibClass" class="metric-val">Normal</div>
+          </div>
+          <div class="metric-item">
+            <div class="metric-label">RF Confidence / Time</div>
+            <div id="aiVibMeta" class="metric-val" style="font-size: 0.88rem;">94% &bull; --:--:--</div>
+          </div>
+          <div class="metric-item">
+            <div class="metric-label">Camera Damage Class</div>
+            <div id="aiCamClass" class="metric-val">Healthy</div>
+          </div>
+          <div class="metric-item">
+            <div class="metric-label">Cam Confidence / Time</div>
+            <div id="aiCamMeta" class="metric-val" style="font-size: 0.88rem;">91% &bull; --:--:--</div>
+          </div>
+        </div>
+        <p class="kpi-meta">
+          <strong>Transparency Notice:</strong> Camera damage classification runs in clearly labelled demonstration mode until a trained &amp; tested conveyor joint image dataset is supplied. Random Forest accuracy will be reported strictly on real prototype test data.
+        </p>
+      </div>
+
+      <!-- Camera Feed Card -->
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">ESP32-CAM Latest Capture</span>
+          <span id="camCaptureTime" class="badge badge-info">Captured: --</span>
+        </div>
+        <div class="camera-frame-wrapper">
+          <img id="cameraLiveImg" alt="Latest ESP32-CAM Capture" style="display: none;" />
+          <canvas id="cameraPreviewCanvas" width="640" height="360"></canvas>
+          <div class="camera-overlay">
+            <span id="camOverlayLabel">Class: Healthy (Demo Frame)</span>
+            <span id="camOverlayConf">Conf: 91%</span>
+          </div>
+        </div>
+        <div id="cameraHistoryStrip" class="camera-history-strip"></div>
+      </div>
+    </section>
+
+    <!-- Historical Analysis Charts (Chart.js) -->
+    <section class="section-header">
+      <h2>Historical Analysis Charts</h2>
+      <span class="section-subtitle">Real-time rolling window (Chart.js)</span>
+    </section>
+
+    <section class="grid-2">
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Motor Temperature (&deg;C)</span>
+          <span class="badge badge-muted">DHT11</span>
+        </div>
+        <div class="chart-box"><canvas id="tempChart"></canvas></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Motor Current (A)</span>
+          <span class="badge badge-muted">ACS712</span>
+        </div>
+        <div class="chart-box"><canvas id="currentChart"></canvas></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Vibration RMS &amp; Peak (g)</span>
+          <span class="badge badge-muted">MPU6050</span>
+        </div>
+        <div class="chart-box"><canvas id="vibrationChart"></canvas></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Joint Detection Interval (ms)</span>
+          <span class="badge badge-muted">LM393 3144</span>
+        </div>
+        <div class="chart-box"><canvas id="intervalChart"></canvas></div>
+      </div>
+    </section>
+
+    <section style="margin-top: 1.15rem;">
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">AI Anomaly Score History</span>
+          <span class="badge badge-muted">0 = Normal &bull; 1 = Mild &bull; 2 = High</span>
+        </div>
+        <div class="chart-box" style="height: 200px;"><canvas id="anomalyChart"></canvas></div>
+      </div>
+    </section>
+
+    <!-- Alert Management & Maintenance History -->
+    <section class="section-header">
+      <h2>Alert Management &amp; Maintenance History</h2>
+      <span class="section-subtitle">Deduplicated alerts &amp; technician logs</span>
+    </section>
+
+    <section class="grid-2">
+      <!-- Alert Management -->
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Active &amp; Recent Alerts</span>
+          <select id="alertFilterSelect" class="select-control">
+            <option value="all">All Severities</option>
+            <option value="critical">Critical Only</option>
+            <option value="warning">Warning Only</option>
+            <option value="unack">Unacknowledged</option>
+          </select>
+        </div>
+        <div id="alertList" class="alert-list"></div>
+      </div>
+
+      <!-- Maintenance History -->
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Maintenance History</span>
+          <span class="badge badge-info">Logbook</span>
+        </div>
+        <form id="maintenanceForm" class="inline-form">
+          <input id="maintNoteInput" type="text" class="input-control" placeholder="Add maintenance note (e.g., Inspected belt joint splice)..." required />
+          <select id="maintConditionSelect" class="select-control">
+            <option value="Healthy">Healthy</option>
+            <option value="Needs Inspection">Needs Inspection</option>
+            <option value="Repaired">Repaired</option>
+          </select>
+          <button type="submit" class="btn btn-primary btn-sm">Add Entry</button>
+        </form>
+        <div class="table-responsive">
+          <table>
+            <thead>
+              <tr>
+                <th>Date / Time</th>
+                <th>Condition</th>
+                <th>Maintenance Note</th>
+              </tr>
+            </thead>
+            <tbody id="maintenanceTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    ConveyorGuard AI &bull; Phase 1 Frontend Dashboard &bull;
+    <span id="footerClock">--:--:--</span>
+  </footer>
+
+  <script src="js/app.js"></script>
+  <script src="js/firebase.js"></script>
+  <script src="js/charts.js"></script>
+  <script src="js/dashboard.js"></script>
+</body>
+</html>

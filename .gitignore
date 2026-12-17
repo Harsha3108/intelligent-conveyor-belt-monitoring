@@ -1,0 +1,22 @@
+# Environment & Secrets (NEVER commit)
+.env
+backend/.env
+backend/secrets/
+*.json.key
+*service-account*.json
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# Uploaded runtime images & PlatformIO build artifacts
+backend/uploaded_images/
+.pio/
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/

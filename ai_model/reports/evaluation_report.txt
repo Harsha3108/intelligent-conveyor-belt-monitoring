@@ -1,0 +1,18 @@
+Data Source: ['synthetic_software_test']
+Test Accuracy: 100.00%
+
+Classification Report:
+              precision    recall  f1-score   support
+
+      Normal       1.00      1.00      1.00        24
+Mild Anomaly       1.00      1.00      1.00        24
+High Anomaly       1.00      1.00      1.00        24
+
+    accuracy                           1.00        72
+   macro avg       1.00      1.00      1.00        72
+weighted avg       1.00      1.00      1.00        72
+
+Confusion Matrix (rows=true, cols=pred, order=['Normal', 'Mild Anomaly', 'High Anomaly']):
+[[24  0  0]
+ [ 0 24  0]
+ [ 0  0 24]]
